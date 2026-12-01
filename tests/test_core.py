@@ -291,6 +291,13 @@ class UTF8Sequence(core.Sequence):
     ]
 
 
+class IntOctetSequence(core.Sequence):
+    _fields = [
+        ('number', core.Integer),
+        ('octets', core.OctetString),
+    ]
+
+
 class NestedUTF8Sequence(core.Sequence):
     _fields = [
         ("seq", UTF8Sequence)
@@ -886,6 +893,11 @@ class CoreTests(unittest.TestCase):
         data = b'\x30\x80\x30\x09\x2C\x80\x0C\x03foo\x00\x00\x00\x00'
         v = NestedUTF8Sequence.load(data)
         self.assertEqual(b'\x30\x07\x30\x05\x0C\x03foo', v.dump())
+
+    def test_dump_definite_length_ending_0x80(self):
+        data = b'\x30\x81\x80' + b'\x02\x02\x00\x01' + b'\x04\x7a' + b'\x00' * 122
+        v = IntOctetSequence.load(data)
+        self.assertEqual(data, v.dump())
 
     def test_copy_indefinite(self):
         v = core.BitString.load(b'\x23\x80\x03\x02\x00\x04\x00\x00')
