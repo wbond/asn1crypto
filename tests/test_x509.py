@@ -196,6 +196,11 @@ class X509Tests(unittest.TestCase):
         self.assertEqual('https://example.com', u.__unicode__())
         self.assertEqual(b'\x16\x13https://example.com', u.dump(force=True))
 
+    def test_general_names_ldap_uri_round_trip(self):
+        uri = b'ldap:///CN=EXAMPLE-CA,CN=Host,' + b'A' * 96
+        data = b'\x30\x81\x80\x86\x7e' + uri
+        self.assertEqual(data, x509.GeneralNames.load(data).dump())
+
     @staticmethod
     def compare_uri_info():
         return (

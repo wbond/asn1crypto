@@ -644,7 +644,7 @@ class Asn1Value(object):
         contents = self.contents
 
         # If the length is indefinite, force the re-encoding
-        if self._header is not None and self._header[-1:] == b'\x80':
+        if self._trailer != b'':
             force = True
 
         if self._header is None or force:
@@ -1350,7 +1350,7 @@ class Choice(Asn1Value):
         """
 
         # If the length is indefinite, force the re-encoding
-        if self._header is not None and self._header[-1:] == b'\x80':
+        if self._trailer != b'':
             force = True
 
         self._contents = self.chosen.dump(force=force)
@@ -1727,7 +1727,7 @@ class Primitive(Asn1Value):
         """
 
         # If the length is indefinite, force the re-encoding
-        if self._header is not None and self._header[-1:] == b'\x80':
+        if self._trailer != b'':
             force = True
 
         if force:
@@ -4137,7 +4137,7 @@ class Sequence(Asn1Value):
         """
 
         # If the length is indefinite, force the re-encoding
-        if self._header is not None and self._header[-1:] == b'\x80':
+        if self._trailer != b'':
             force = True
 
         # We can't force encoding if we don't have a spec
@@ -4610,7 +4610,7 @@ class SequenceOf(Asn1Value):
         """
 
         # If the length is indefinite, force the re-encoding
-        if self._header is not None and self._header[-1:] == b'\x80':
+        if self._trailer != b'':
             force = True
 
         if force:
