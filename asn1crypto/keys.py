@@ -705,6 +705,16 @@ class PrivateKeyAlgorithm(_ForceNullParameters, Sequence):
     }
 
 
+# Sizes in bits of the RFC 8410 keys, which have a fixed length, rounded up
+# to a byte boundary like the sizes of the other key types
+_RFC8410_BIT_SIZES = {
+    'x25519': 256,
+    'x448': 448,
+    'ed25519': 256,
+    'ed448': 456,
+}
+
+
 class PrivateKeyInfo(Sequence):
     """
     Source: https://tools.ietf.org/html/rfc5208#page-3
@@ -719,6 +729,7 @@ class PrivateKeyInfo(Sequence):
 
     def _private_key_spec(self):
         algorithm = self['private_key_algorithm']['algorithm'].native
+        # Keys of unknown algorithms are left as opaque octet strings
         return {
             'rsa': RSAPrivateKey,
             'rsassa_pss': RSAPrivateKey,
@@ -730,7 +741,7 @@ class PrivateKeyInfo(Sequence):
             'x448': OctetString,
             'ed25519': OctetString,
             'ed448': OctetString,
-        }[algorithm]
+        }.get(algorithm)
 
     _spec_callbacks = {
         'private_key': _private_key_spec
@@ -915,17 +926,30 @@ class PrivateKeyInfo(Sequence):
     @property
     def bit_size(self):
         """
+        :raises:
+            ValueError - when the bit size of the key algorithm is not known
+
         :return:
             The bit size of the private key, as an integer
         """
 
         if self._bit_size is None:
+            if self.algorithm in _RFC8410_BIT_SIZES:
+                self._bit_size = _RFC8410_BIT_SIZES[self.algorithm]
+                return self._bit_size
             if self.algorithm == 'rsa' or self.algorithm == 'rsassa_pss':
                 prime = self['private_key'].parsed['modulus'].native
             elif self.algorithm == 'dsa':
                 prime = self['private_key_algorithm']['parameters']['p'].native
             elif self.algorithm == 'ec':
                 prime = self['private_key'].parsed['private_key'].native
+            else:
+                raise ValueError(unwrap(
+                    '''
+                    Unable to determine the bit size of a %s key
+                    ''',
+                    self.algorithm.upper()
+                ))
             self._bit_size = int(math.ceil(math.log(prime, 2)))
             modulus = self._bit_size % 8
             if modulus != 0:
@@ -1082,6 +1106,7 @@ class PublicKeyInfo(Sequence):
 
     def _public_key_spec(self):
         algorithm = self['algorithm']['algorithm'].native
+        # Keys of unknown algorithms are left as opaque bit strings
         return {
             'rsa': RSAPublicKey,
             'rsaes_oaep': RSAPublicKey,
@@ -1097,7 +1122,7 @@ class PublicKeyInfo(Sequence):
             'x448': (OctetBitString, None),
             'ed25519': (OctetBitString, None),
             'ed448': (OctetBitString, None),
-        }[algorithm]
+        }.get(algorithm)
 
     _spec_callbacks = {
         'public_key': _public_key_spec
@@ -1244,6 +1269,9 @@ class PublicKeyInfo(Sequence):
     @property
     def bit_size(self):
         """
+        :raises:
+            ValueError - when the bit size of the key algorithm is not known
+
         :return:
             The bit size of the public key, as an integer
         """
@@ -1251,11 +1279,20 @@ class PublicKeyInfo(Sequence):
         if self._bit_size is None:
             if self.algorithm == 'ec':
                 self._bit_size = int(((len(self['public_key'].native) - 1) / 2) * 8)
+            elif self.algorithm in _RFC8410_BIT_SIZES:
+                self._bit_size = _RFC8410_BIT_SIZES[self.algorithm]
             else:
-                if self.algorithm == 'rsa' or self.algorithm == 'rsassa_pss':
+                if self.algorithm in ('rsa', 'rsaes_oaep', 'rsassa_pss'):
                     prime = self['public_key'].parsed['modulus'].native
-                elif self.algorithm == 'dsa':
+                elif self.algorithm in ('dsa', 'dh'):
                     prime = self['algorithm']['parameters']['p'].native
+                else:
+                    raise ValueError(unwrap(
+                        '''
+                        Unable to determine the bit size of a %s key
+                        ''',
+                        self.algorithm.upper()
+                    ))
                 self._bit_size = int(math.ceil(math.log(prime, 2)))
                 modulus = self._bit_size % 8
                 if modulus != 0:
