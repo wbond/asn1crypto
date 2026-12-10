@@ -232,6 +232,64 @@ class KeysTests(unittest.TestCase):
             key['private_key'].native
         )
 
+    @staticmethod
+    def rfc8410_keys():
+        return (
+            ('x25519', 'x25519', 32, 256),
+            ('x448', 'x448', 56, 448),
+            ('ed25519', 'ed25519', 32, 256),
+            ('ed448', 'ed448', 57, 456),
+        )
+
+    @data('rfc8410_keys', True)
+    def rfc8410_bit_size(self, algorithm, key_length, bit_size):
+        private_key = keys.PrivateKeyInfo({
+            'version': 0,
+            'private_key_algorithm': {'algorithm': algorithm},
+            'private_key': core.OctetString(b'\x01' * key_length),
+        })
+        private_key = keys.PrivateKeyInfo.load(private_key.dump())
+        public_key = keys.PublicKeyInfo({
+            'algorithm': {'algorithm': algorithm},
+            'public_key': b'\x02' * key_length,
+        })
+        public_key = keys.PublicKeyInfo.load(public_key.dump())
+
+        self.assertEqual(bit_size, private_key.bit_size)
+        self.assertEqual(key_length, private_key.byte_size)
+        self.assertEqual(bit_size, public_key.bit_size)
+        self.assertEqual(key_length, public_key.byte_size)
+
+    def test_ed25519_private_key_bit_size(self):
+        with open(os.path.join(fixtures_dir, 'keys/test-ed25519.key'), 'rb') as f:
+            key = keys.PrivateKeyInfo.load(f.read())
+
+        self.assertEqual(256, key.bit_size)
+
+    def test_unknown_algorithm_keys(self):
+        # An algorithm that is not known to this library
+        private_key = keys.PrivateKeyInfo({
+            'version': 0,
+            'private_key_algorithm': {'algorithm': '1.2.3.4.5'},
+            'private_key': b'\x01\x02',
+        })
+        private_key = keys.PrivateKeyInfo.load(private_key.dump())
+        public_key = keys.PublicKeyInfo({
+            'algorithm': {'algorithm': '1.2.3.4.5'},
+            'public_key': b'\x03\x04',
+        })
+        public_key = keys.PublicKeyInfo.load(public_key.dump())
+
+        self.assertEqual('1.2.3.4.5', private_key.algorithm)
+        self.assertEqual(b'\x01\x02', private_key['private_key'].native)
+        self.assertEqual('1.2.3.4.5', public_key.algorithm)
+        self.assertEqual(b'\x03\x04', public_key['public_key'].native)
+
+        with self.assertRaises(ValueError):
+            private_key.bit_size
+        with self.assertRaises(ValueError):
+            public_key.bit_size
+
     def test_parse_rsa_public_key(self):
         with open(os.path.join(fixtures_dir, 'keys/test-public-rsa-der.key'), 'rb') as f:
             key = keys.RSAPublicKey.load(f.read())
