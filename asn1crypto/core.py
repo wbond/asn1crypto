@@ -2999,6 +2999,13 @@ class ObjectIdentifier(Primitive, ValueMap):
     _dotted = None
 
     @classmethod
+    def _register(cls, oid, name):
+        """Add an OID name, including when the reverse map is already built."""
+        cls._map[oid] = name
+        if cls._reverse_map is not None:
+            cls._reverse_map[name] = oid
+
+    @classmethod
     def map(cls, value):
         """
         Converts a dotted unicode string OID into a mapped unicode string
