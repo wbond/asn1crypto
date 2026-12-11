@@ -6,6 +6,7 @@ import _ast
 import unittest
 import os
 import sys
+import subprocess
 
 import asn1crypto as module
 
@@ -98,6 +99,29 @@ def walk_ast(parent_node, modname, imports):
 
 
 class InitTests(unittest.TestCase):
+
+    def test_late_oid_registration(self):
+        # Exercise the first import even if another test has imported tsp or pdf.
+        code = """
+from __future__ import unicode_literals
+from asn1crypto.cms import CMSAttributeType, ContentType
+from asn1crypto.x509 import ExtensionId, KeyPurposeId
+
+for cls in (CMSAttributeType, ContentType, ExtensionId, KeyPurposeId):
+    cls('1.2.3')
+
+from asn1crypto import tsp, pdf
+for cls, name, oid in (
+    (CMSAttributeType, 'signing_certificate_v2', '1.2.840.113549.1.9.16.2.47'),
+    (ContentType, 'tst_info', '1.2.840.113549.1.9.16.1.4'),
+    (ExtensionId, 'adobe_timestamp', '1.2.840.113583.1.1.9.1'),
+    (KeyPurposeId, 'pdf_signing', '1.2.840.113583.1.1.5'),
+    (CMSAttributeType, 'adobe_revocation_info_archival', '1.2.840.113583.1.1.8'),
+):
+    assert cls(name).dotted == oid
+    assert cls(oid).native == name
+"""
+        subprocess.check_call([sys.executable, '-c', code])
 
     def test_load_order(self):
         deps = {}
