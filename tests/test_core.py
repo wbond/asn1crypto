@@ -994,6 +994,29 @@ class CoreTests(unittest.TestCase):
         self.assertEqual('abc', MyOids('abc').native)
         self.assertEqual('1.2.3', MyOids('abc').dotted)
 
+    def test_boolean_empty_contents(self):
+        with self.assertRaises(ValueError):
+            core.Boolean.load(b'\x01\x00').native
+        with self.assertRaises(ValueError):
+            core.Boolean.load(b'\x01\x02\xff\xff').native
+        self.assertEqual(False, core.Boolean.load(b'\x01\x01\x00').native)
+        self.assertEqual(True, core.Boolean.load(b'\x01\x01\xff').native)
+        # Non-canonical BER true value remains accepted
+        self.assertEqual(True, core.Boolean.load(b'\x01\x01\x01').native)
+
+    def test_integer_empty_contents(self):
+        with self.assertRaises(ValueError):
+            core.Integer.load(b'\x02\x00').native
+        self.assertEqual(0, core.Integer.load(b'\x02\x01\x00').native)
+        self.assertEqual(5, core.Integer.load(b'\x02\x01\x05').native)
+
+    def test_oid_empty_and_truncated_contents(self):
+        with self.assertRaises(ValueError):
+            core.ObjectIdentifier.load(b'\x06\x00').native
+        with self.assertRaises(ValueError):
+            core.ObjectIdentifier.load(b'\x06\x02\x2a\x86').native
+        self.assertEqual('1.2.3', core.ObjectIdentifier.load(b'\x06\x02\x2a\x03').native)
+
     def test_dump_set(self):
         st = SetTest({'two': 2, 'one': 1})
         self.assertEqual(b'1\x06\x81\x01\x01\x82\x01\x02', st.dump())

@@ -1893,6 +1893,9 @@ class Boolean(Primitive):
         :return:
             True or False
         """
+        if self.contents is not None and len(self.contents) != 1:
+            # Disallowed by X.690 §8.2.1 - exactly one contents octet
+            raise ValueError('Boolean contents must be exactly one octet, not %s' % len(self.contents))
         return self.contents != b'\x00'
 
     @property
@@ -1972,6 +1975,9 @@ class Integer(Primitive, ValueMap):
         :return:
             An integer
         """
+        if self.contents == b'':
+            # Disallowed by X.690 §8.3.1 - at least one contents octet
+            raise ValueError('Integer contents must not be empty')
         return int_from_bytes(self.contents, signed=True)
 
     @property
@@ -3164,6 +3170,13 @@ class ObjectIdentifier(Primitive, ValueMap):
         """
 
         if self._dotted is None:
+            if not self.contents:
+                # Disallowed by X.690 §8.19 - at least one contents octet
+                raise ValueError('Object identifier contents must not be empty')
+            last_byte = ord(self.contents[-1]) if _PY2 else self.contents[-1]
+            if last_byte & 0x80:
+                # Disallowed by X.690 §8.19.2 - final subidentifier is truncated
+                raise ValueError('Object identifier contents end in a truncated arc')
             output = []
 
             part = 0
