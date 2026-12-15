@@ -1039,3 +1039,23 @@ class CMSTests(unittest.TestCase):
             'recipient_key_id',
             old_sekp.name,
         )
+
+
+class CMSAttributeTypeTests(unittest.TestCase):
+
+    def test_cms_algorithm_protection_oids(self):
+        # RFC 6211 OID and the IANA-registered OID both parse to the
+        # same attribute name
+        self.assertEqual(
+            'cms_algorithm_protection',
+            cms.CMSAttributeType('1.2.840.113549.1.9.52').native,
+        )
+        self.assertEqual(
+            'cms_algorithm_protection',
+            cms.CMSAttributeType('1.2.840.113549.1.9.16.2.52').native,
+        )
+        # Encoding the name still produces the RFC 6211 OID
+        self.assertEqual(
+            cms.CMSAttributeType('1.2.840.113549.1.9.52').dump(),
+            cms.CMSAttributeType('cms_algorithm_protection').dump(),
+        )
