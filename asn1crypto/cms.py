@@ -107,6 +107,11 @@ class CMSAttributeType(ObjectIdentifier):
         '1.2.840.113549.1.9.16.2.11': 'encrypt_key_pref',
         # https://tools.ietf.org/html/rfc3161#page-20
         '1.2.840.113549.1.9.16.2.14': 'signature_time_stamp_token',
+        # IANA assigns the RFC 6211 cms-algorithm-protection attribute this
+        # OID; the RFC itself omitted the smime(16) aa(2) arcs. Both forms
+        # parse to the same name. This entry comes first so that encoding
+        # the name still produces the RFC 6211 OID below.
+        '1.2.840.113549.1.9.16.2.52': 'cms_algorithm_protection',
         # https://tools.ietf.org/html/rfc6211#page-5
         '1.2.840.113549.1.9.52': 'cms_algorithm_protection',
         # https://docs.microsoft.com/en-us/previous-versions/hh968145(v%3Dvs.85)
