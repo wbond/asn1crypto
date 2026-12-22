@@ -1113,6 +1113,10 @@ class CoreTests(unittest.TestCase):
         # Test copying moves internal state
         self.assertEqual(a._bytes, a.copy()._bytes)
 
+    def test_indefinite_length_octet_string_mixed_nesting(self):
+        data = b'\x24\x80\x04\x01a\x24\x80\x04\x01b\x04\x00\x04\x01c\x00\x00\x24\x80\x00\x00\x04\x01d\x00\x00'
+        self.assertEqual(b'abcd', core.OctetString.load(data).native)
+
     def test_indefinite_length_integer_octet_string(self):
         data = b'$\x80\x04\x02\x01\x01\x04\x01\x01\x00\x00'
         a = core.IntegerOctetString.load(data)

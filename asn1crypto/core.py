@@ -755,20 +755,21 @@ class Constructable(object):
 
         pointer = 0
         contents_len = len(self.contents)
-        output = None
+        chunks = []
 
         while pointer < contents_len:
             # We pass the current class as the spec so content semantics are preserved
             sub_value, pointer = _parse_build(self.contents, pointer, spec=self.__class__)
-            if output is None:
-                output = sub_value._merge_chunks()
-            else:
-                output += sub_value._merge_chunks()
+            chunks.append(sub_value._merge_chunks())
 
-        if output is None:
+        if not chunks:
             return self._as_chunk()
 
-        return output
+        # Joining once keeps this linear, += would copy the output for every chunk
+        if isinstance(chunks[0], byte_cls):
+            return b''.join(chunks)
+
+        return [part for chunk in chunks for part in chunk]
 
     def _as_chunk(self):
         """
