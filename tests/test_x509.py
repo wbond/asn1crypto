@@ -466,6 +466,23 @@ class X509Tests(unittest.TestCase):
         self.assertIsInstance(printable_name.chosen[2][0]['value'].chosen, core.PrintableString)
         self.assertEqual('common_name', printable_name.chosen[2][0]['type'].native)
 
+    def test_build_name_unsorted(self):
+        name_dict = util.OrderedDict([
+            ('common_name', 'Will Bond'),
+            ('state_or_province_name', 'Massachusetts'),
+            ('country_name', 'US'),
+        ])
+        sorted_name = x509.Name.build(name_dict)
+        self.assertEqual(
+            ['country_name', 'state_or_province_name', 'common_name'],
+            [rdn[0]['type'].native for rdn in sorted_name.chosen],
+        )
+        unsorted_name = x509.Name.build(name_dict, sort=False)
+        self.assertEqual(
+            ['common_name', 'state_or_province_name', 'country_name'],
+            [rdn[0]['type'].native for rdn in unsorted_name.chosen],
+        )
+
     def test_build_name_type_by_oid(self):
         complex_name = x509.Name.build(
             {
