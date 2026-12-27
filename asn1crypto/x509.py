@@ -985,7 +985,7 @@ class Name(Choice):
     _sha256 = None
 
     @classmethod
-    def build(cls, name_dict, use_printable=False):
+    def build(cls, name_dict, use_printable=False, sort=True):
         """
         Creates a Name object from a dict of unicode string keys and values.
         The keys should be from NameType._map, or a dotted-integer OID unicode
@@ -999,6 +999,11 @@ class Name(Choice):
             A bool - if PrintableString should be used for encoding instead of
             UTF8String. This is for backwards compatibility with old software.
 
+        :param sort:
+            A bool - if the attributes should be sorted according to
+            NameType.preferred_order. If False, the order of name_dict is
+            preserved.
+
         :return:
             An x509.Name object
         """
@@ -1011,13 +1016,14 @@ class Name(Choice):
             encoding_name = 'printable_string'
             encoding_class = PrintableString
 
-        # Sort the attributes according to NameType.preferred_order
-        name_dict = OrderedDict(
-            sorted(
-                name_dict.items(),
-                key=lambda item: NameType.preferred_ordinal(item[0])
+        if sort:
+            # Sort the attributes according to NameType.preferred_order
+            name_dict = OrderedDict(
+                sorted(
+                    name_dict.items(),
+                    key=lambda item: NameType.preferred_ordinal(item[0])
+                )
             )
-        )
 
         for attribute_name, attribute_value in name_dict.items():
             attribute_name = NameType.map(attribute_name)
